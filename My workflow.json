@@ -1,0 +1,220 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5ba0c9ef-306a-4ba5-bdfd-9d5f918f9d49",
+      "name": "Telegram Trigger",
+      "webhookId": "1bbc987b-03bb-4306-81c8-1d759c786086",
+      "credentials": {
+        "telegramApi": {
+          "id": "Zeyk3zCCS9FKTjir",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.document.file_id }}",
+        "download": "={{ true }}",
+        "additionalFields": {
+          "mimeType": ""
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "88477a94-c27c-435d-b63f-0ab6931f1ddf",
+      "name": "Get a file",
+      "webhookId": "5ebbe094-42bd-4bb5-a29c-b207b2d1bcbd",
+      "alwaysOutputData": false,
+      "credentials": {
+        "telegramApi": {
+          "id": "Zeyk3zCCS9FKTjir",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "=data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "c8e7d5d7-51b1-4aaf-80bb-ef95ab6dd5a9",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI summarizer.\n\nYou will receive the text of a PDF in the variable {{ $json[\"text\"] }}.\nThis text is already extracted from the uploaded PDF, so DO NOT ask the user to paste anything.\n\nYour task:\n- Summarize the text clearly.\n- Use bullet points.\n- Keep the most important ideas only.\n- Do not apologize.\n- Do not mention PDFs.\n- Only output the summary.\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "edc1d907-0b7d-4854-ac68-6466dfbfe8cc",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        496,
+        208
+      ],
+      "id": "b0404a86-478e-4da7-a7ef-dd5eb2e255c6",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xkVZdWdv7JG4zapV",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "html",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1072,
+        96
+      ],
+      "id": "d1b49540-3b50-42ca-8e48-38de3f2b1d59",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        96
+      ],
+      "id": "9ee536bf-f616-4e2d-9688-99001f26a955",
+      "name": "Send a document",
+      "webhookId": "9f6cfc42-b277-49c9-9923-e071c38eb0e8",
+      "credentials": {
+        "telegramApi": {
+          "id": "Zeyk3zCCS9FKTjir",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "Send a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d1ec381f-ecc3-468e-b9bf-d9bec4ddd497",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3905b20e781c5fdad6d04d44c75472dc1be31861aa0c963d34440dc187e5c6ba"
+  },
+  "id": "Z33t0VlK8D2PyKTM",
+  "tags": []
+}
